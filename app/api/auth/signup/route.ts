@@ -1,3 +1,4 @@
+import { createServiceClient } from "@/db/supabase"
 import { signupSchema } from "@/lib/auth-schema"
 import { createAdminSupabase } from "@/lib/supabase/context"
 
@@ -55,9 +56,13 @@ export async function POST(request: Request) {
     )
   }
 
-  const { error: profileError } = await admin.from("profiles").insert({
+  const db = createServiceClient()
+  const { error: profileError } = await db.from("profiles").insert({
     full_name: name,
     email,
+    phone_number: typeof body.phone_number === "string" ? body.phone_number.trim() : "",
+    approval_status: "Pending",
+    role: "user",
   })
 
   if (profileError) {
@@ -65,6 +70,6 @@ export async function POST(request: Request) {
   }
 
   return Response.json({
-    message: "Account created. Sign in to continue.",
+    message: "Account created and is pending administrator approval.",
   })
 }

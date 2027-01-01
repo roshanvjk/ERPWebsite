@@ -1,10 +1,11 @@
 import type { LucideIcon } from "lucide-react"
-import { Banknote, ChartColumn, Flame, Gauge, History, PackageCheck, Receipt, Scale, SlidersHorizontal, Truck, UserCheck, Users, Wallet } from "lucide-react"
+import { Banknote, ChartColumn, Flame, Gauge, History, PackageCheck, Receipt, Scale, ShieldCheck, SlidersHorizontal, Truck, User, UserCheck, Users, Wallet } from "lucide-react"
 
 export type SidebarNavItem = {
   href: string
   label: string
   icon: LucideIcon
+  adminOnly?: boolean
 }
 
 export type SidebarNavGroup = {
@@ -22,16 +23,20 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
       { href: "/roasting-drying", label: "Roasting & Drying", icon: Flame },
       { href: "/thippi-dispatch", label: "Thippi Dispatch", icon: Truck },
       { href: "/dispatches", label: "Dispatch Management", icon: PackageCheck },
-      { href: "/payments", label: "Payment Management", icon: Wallet },
+      { href: "/payments", label: "Payment Management", icon: Wallet, adminOnly: true },
       { href: "/expenses", label: "Expenses Management", icon: Banknote },
-      { href: "/employees", label: "Employees & Salary", icon: UserCheck },
+      { href: "/employees", label: "Employees & Salary", icon: UserCheck, adminOnly: true },
       { href: "/parties", label: "Party Management", icon: Users },
-      { href: "/reports", label: "Reports & Analytics", icon: ChartColumn },
+      { href: "/reports", label: "Reports & Analytics", icon: ChartColumn, adminOnly: true },
       { href: "/audit-logs", label: "Audit Logs", icon: History },
     ],
   },
   {
     title: "Configuration",
-    items: [{ href: "/configs", label: "Configs", icon: SlidersHorizontal }],
+    items: [
+      { href: "/profile", label: "Profile", icon: User },
+      { href: "/account-requests", label: "Account Requests", icon: ShieldCheck, adminOnly: true },
+      { href: "/configs", label: "Configs", icon: SlidersHorizontal, adminOnly: true },
+    ],
   },
 ]

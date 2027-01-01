@@ -1,5 +1,6 @@
+import { createServiceClient } from "@/db/supabase"
 import { loginSchema } from "@/lib/auth-schema"
-import { createAdminSupabase, createSsrClient } from "@/lib/supabase/context"
+import { createSsrClient } from "@/lib/supabase/context"
 
 export async function POST(request: Request) {
   const body = await request.json()
@@ -27,10 +28,10 @@ export async function POST(request: Request) {
     )
   }
 
-  const admin = createAdminSupabase()
+  const admin = createServiceClient()
   const { data: profile } = await admin
     .from("profiles")
-    .select("full_name, email")
+    .select("full_name, email, approval_status, role")
     .eq("email", email)
     .maybeSingle()
 
@@ -42,10 +43,27 @@ export async function POST(request: Request) {
     )
   }
 
+  if (profile.approval_status === "Pending") {
+    await supabase.auth.signOut()
+    return Response.json(
+      { message: "Your account is pending administrator approval." },
+      { status: 403 }
+    )
+  }
+
+  if (profile.approval_status === "Rejected") {
+    await supabase.auth.signOut()
+    return Response.json(
+      { message: "Your account registration was rejected." },
+      { status: 403 }
+    )
+  }
+
   return Response.json({
     user: {
       name: profile.full_name,
       email: profile.email,
+      role: profile.role ?? "user",
     },
   })
 }

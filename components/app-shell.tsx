@@ -2,11 +2,21 @@
 
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
+import { ShieldAlert } from "lucide-react"
 
 import { AppSidebar } from "@/components/sidebar/app-sidebar"
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAuthStore } from "@/hooks"
 
 const authPaths = ["/login", "/signin", "/signup"]
+const adminOnlyPrefixes = [
+  "/configs",
+  "/account-requests",
+  "/reports",
+  "/employees",
+  "/payments",
+  "/audit-logs",
+]
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -62,10 +72,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return null
   }
 
+  const isAdminRoute = adminOnlyPrefixes.some((prefix) =>
+    pathname.startsWith(prefix)
+  )
+  const isAdmin = (user as { role?: string } | null)?.role === "admin"
+
   return (
     <div className="flex min-h-full flex-1 bg-[#0b1220] text-zinc-100">
       <AppSidebar />
-      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        {isAdminRoute && !isAdmin ? (
+          <div className="mx-auto w-full max-w-lg py-12">
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-2 text-destructive">
+                  <ShieldAlert className="h-5 w-5" />
+                  <CardTitle>Administrator Access Required</CardTitle>
+                </div>
+                <CardDescription>
+                  Only admin can access this page.
+                </CardDescription>
+              </CardHeader>
+            </Card>
+          </div>
+        ) : (
+          children
+        )}
+      </div>
     </div>
   )
 }
