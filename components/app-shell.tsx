@@ -15,8 +15,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const signIn = useAuthStore((state) => state.signIn)
   const signOut = useAuthStore((state) => state.signOut)
   const [ready, setReady] = useState(false)
-  const isAuthPage =
-    authPaths.includes(pathname) || (pathname === "/" && !user)
+  const isAuthPage = authPaths.includes(pathname)
 
   useEffect(() => {
     let cancelled = false
@@ -51,15 +50,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (ready && !user && !isAuthPage) {
-      router.replace("/")
+      router.replace("/login")
     }
   }, [isAuthPage, ready, router, user])
 
-  if (!ready || isAuthPage) {
+  if (isAuthPage) {
     return <>{children}</>
   }
 
-  if (!user) {
+  if (!ready || !user) {
     return null
   }
 
