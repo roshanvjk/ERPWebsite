@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Construction sample icon</title>
+  <desc id="desc">A simple traffic cone and barrier illustration</desc>
+  <rect width="240" height="240" rx="32" fill="#FFF7ED"/>
+  <rect x="28" y="168" width="184" height="16" rx="4" fill="#1C1917"/>
+  <rect x="40" y="132" width="160" height="28" rx="4" fill="#F59E0B"/>
+  <path d="M56 132h20l-16 28H40l16-28Zm40 0h20l-16 28H80l16-28Zm40 0h20l-16 28h-20l16-28Zm40 0h20l-16 28h-20l16-28Z" fill="#1C1917"/>
+  <path d="M120 44 158 156H82L120 44Z" fill="#F97316"/>
+  <path d="M108 92h24l6 20h-36l6-20Z" fill="#FFF7ED"/>
+  <path d="M100 120h40l6 20H94l6-20Z" fill="#FFF7ED"/>
+  <rect x="74" y="156" width="92" height="16" rx="4" fill="#EA580C"/>
+</svg>

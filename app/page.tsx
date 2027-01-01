@@ -1,69 +1,200 @@
-import Image from "next/image";
+"use client"
 
-export default function Home() {
+import * as React from "react"
+import Link from "next/link"
+import { ArrowRight, ChartColumn, Loader2 } from "lucide-react"
+
+import { buttonVariants } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+
+type SummaryData = {
+  totalPurchases: number
+  totalPurchaseBags: number
+  totalDispatchesQty: number
+  totalDispatchBags: number
+  totalRoastingBags: number
+  totalPaymentsReceived: number
+  totalPaymentsPaid: number
+  pendingBalances: number
+  totalExpenses: number
+  totalSalariesPaid: number
+  netProfitLoss: number
+}
+
+export default function CentralDashboardPage() {
+  const [summary, setSummary] = React.useState<SummaryData | null>(null)
+  const [loading, setLoading] = React.useState(true)
+  const [error, setError] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    let active = true
+    async function loadSummary() {
+      setLoading(true)
+      try {
+        const res = await fetch("/api/reports", { cache: "no-store" })
+        const data = await res.json()
+        if (!active) return
+        if (!res.ok) {
+          setError(data.error || "Failed to load dashboard summary")
+        } else {
+          setSummary(data.summary)
+        }
+      } catch (err) {
+        if (!active) return
+        setError(err instanceof Error ? err.message : "Failed to load dashboard summary")
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    void loadSummary()
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const fmt = (val?: number) =>
+    (val ?? 0).toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="space-y-6 pb-8">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Sabudana ERP Dashboard</h1>
+          <p className="text-sm text-muted-foreground">
+            Live business overview from your Supabase database.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <Link href="/reports" className={buttonVariants()}>
+          <ChartColumn className="mr-2 h-4 w-4" />
+          Open Reports &amp; Analytics
+        </Link>
+      </div>
+
+      {error && (
+        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          {error}
         </div>
-      </main>
+      )}
+
+      {loading ? (
+        <div className="flex h-48 items-center justify-center text-sm text-muted-foreground">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          Loading live ERP summary...
+        </div>
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Total Purchases (Billed)</CardDescription>
+                <CardTitle className="text-2xl tabular-nums">
+                  {fmt(summary?.totalPurchases)}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs text-muted-foreground">
+                {fmt(summary?.totalPurchaseBags)} bags (75 kg)
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Total Dispatches</CardDescription>
+                <CardTitle className="text-2xl tabular-nums">
+                  {fmt(summary?.totalDispatchesQty)} kg
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs text-muted-foreground">
+                {summary?.totalDispatchBags ?? 0} bags dispatched
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Total Payments</CardDescription>
+                <CardTitle className="text-2xl tabular-nums text-emerald-500">
+                  {fmt(summary?.totalPaymentsReceived)}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs text-muted-foreground">
+                Received • Paid: {fmt(summary?.totalPaymentsPaid)}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Pending Balances</CardDescription>
+                <CardTitle className="text-2xl tabular-nums text-amber-500">
+                  {fmt(summary?.pendingBalances)}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs text-muted-foreground">
+                Total Billed − Total Paid
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Total Expenses</CardDescription>
+                <CardTitle className="text-2xl tabular-nums">
+                  {fmt(summary?.totalExpenses)}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs text-muted-foreground">
+                Salaries Paid: {fmt(summary?.totalSalariesPaid)}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Net Profit &amp; Loss</CardDescription>
+                <CardTitle
+                  className={`text-2xl tabular-nums ${
+                    (summary?.netProfitLoss ?? 0) >= 0
+                      ? "text-emerald-500"
+                      : "text-destructive"
+                  }`}
+                >
+                  {fmt(summary?.netProfitLoss)}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs text-muted-foreground">
+                Roasting &amp; Drying: {summary?.totalRoastingBags ?? 0} bags (45 kg)
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Quick Navigation</CardTitle>
+              <CardDescription>Jump directly to any ERP module.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                { href: "/weights", label: "Weight Management" },
+                { href: "/billing", label: "Billing" },
+                { href: "/roasting-drying", label: "Roasting & Drying" },
+                { href: "/thippi-dispatch", label: "Thippi Dispatch" },
+                { href: "/dispatches", label: "Dispatch Management" },
+                { href: "/payments", label: "Payment Management" },
+                { href: "/expenses", label: "Expenses Management" },
+                { href: "/employees", label: "Employees & Salary" },
+              ].map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="flex items-center justify-between rounded-md border px-4 py-3 text-sm font-medium transition-colors hover:bg-accent"
+                >
+                  <span>{item.label}</span>
+                  <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                </Link>
+              ))}
+            </CardContent>
+          </Card>
+        </>
+      )}
     </div>
-  );
+  )
 }
