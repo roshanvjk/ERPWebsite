@@ -1,9 +1,12 @@
+import { requireAuth } from "@/lib/auth/guard"
 import { NextRequest, NextResponse } from "next/server"
 
 import { createServiceClient } from "@/db/supabase"
 import { salaryEntryInputSchema } from "@/lib/employees/schema"
 
 export async function GET(request: NextRequest) {
+  const authCheck = await requireAuth({ requireAdmin: true, moduleName: "salaries" })
+  if (!authCheck.ok) return authCheck.response
   try {
     const supabase = createServiceClient()
     const query = request.nextUrl.searchParams.get("q")?.trim()
@@ -110,6 +113,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const authCheck = await requireAuth({ requireAdmin: true, moduleName: "salaries" })
+  if (!authCheck.ok) return authCheck.response
   try {
     const body = await request.json()
     const parsed = salaryEntryInputSchema.safeParse(body)

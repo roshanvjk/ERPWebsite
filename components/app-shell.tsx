@@ -78,7 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isAdmin = (user as { role?: string } | null)?.role === "admin"
 
   return (
-    <div className="flex min-h-full flex-1 bg-[#0b1220] text-zinc-100">
+    <div className="flex min-h-full flex-1 bg-[#0b1220] text-zinc-100 print:bg-white print:text-black">
       <AppSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         {isAdminRoute && !isAdmin ? (

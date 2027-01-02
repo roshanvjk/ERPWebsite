@@ -1,8 +1,18 @@
 import { createServiceClient } from "@/db/supabase"
+import { logAuditEvent } from "@/lib/audit/logger"
+import { checkRateLimit } from "@/lib/auth/guard"
 import { loginSchema } from "@/lib/auth-schema"
 import { createSsrClient } from "@/lib/supabase/context"
 
 export async function POST(request: Request) {
+  const ip = request.headers.get("x-forwarded-for") || "unknown"
+  if (!checkRateLimit(`login:${ip}`, 10, 60_000)) {
+    return Response.json(
+      { message: "Too many login attempts. Please wait a minute and try again." },
+      { status: 429 }
+    )
+  }
+
   const body = await request.json()
   const result = loginSchema.safeParse(body)
 
@@ -22,6 +32,12 @@ export async function POST(request: Request) {
   })
 
   if (error || !data.user) {
+    await logAuditEvent({
+      moduleName: "Auth",
+      recordId: email,
+      actionType: "Record Updated",
+      description: `Failed login attempt for ${email}`,
+    })
     return Response.json(
       { message: "Invalid email or password" },
       { status: 401 }
@@ -58,6 +74,13 @@ export async function POST(request: Request) {
       { status: 403 }
     )
   }
+
+  await logAuditEvent({
+    moduleName: "Auth",
+    recordId: profile.email,
+    actionType: "Record Updated",
+    description: `User ${profile.email} logged in`,
+  })
 
   return Response.json({
     user: {

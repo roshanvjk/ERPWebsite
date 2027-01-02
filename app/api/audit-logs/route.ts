@@ -1,8 +1,11 @@
+import { requireAuth } from "@/lib/auth/guard"
 import { NextRequest, NextResponse } from "next/server"
 
 import { createServiceClient } from "@/db/supabase"
 
 export async function GET(request: NextRequest) {
+  const authCheck = await requireAuth({ requireAdmin: true, moduleName: "audit-logs" })
+  if (!authCheck.ok) return authCheck.response
   try {
     const supabase = createServiceClient()
     const query = request.nextUrl.searchParams.get("q")?.trim()

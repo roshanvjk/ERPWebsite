@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react"
-import { Banknote, ChartColumn, Flame, Gauge, History, PackageCheck, Receipt, Scale, ShieldCheck, SlidersHorizontal, Truck, User, UserCheck, Users, Wallet } from "lucide-react"
+import { Banknote, ChartColumn, Flame, Gauge, History, Landmark, PackageCheck, Receipt, Scale, ShieldCheck, SlidersHorizontal, Truck, User, UserCheck, Users, Wallet } from "lucide-react"
 
 export type SidebarNavItem = {
   href: string
@@ -23,6 +23,7 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
       { href: "/roasting-drying", label: "Roasting & Drying", icon: Flame },
       { href: "/thippi-dispatch", label: "Thippi Dispatch", icon: Truck },
       { href: "/dispatches", label: "Dispatch Management", icon: PackageCheck },
+      { href: "/neft-forms", label: "NEFT / RTGS Forms", icon: Landmark },
       { href: "/payments", label: "Payment Management", icon: Wallet, adminOnly: true },
       { href: "/expenses", label: "Expenses Management", icon: Banknote },
       { href: "/employees", label: "Employees & Salary", icon: UserCheck, adminOnly: true },

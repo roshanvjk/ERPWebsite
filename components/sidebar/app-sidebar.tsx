@@ -63,7 +63,7 @@ export function AppSidebar() {
   return (
     <aside
       className={cn(
-        "sticky top-0 flex h-dvh shrink-0 flex-col p-3 transition-[width] duration-200",
+        "sticky top-0 flex h-dvh shrink-0 flex-col p-3 transition-[width] duration-200 print:hidden",
         collapsed ? "w-[96px]" : "w-[320px]"
       )}
     >

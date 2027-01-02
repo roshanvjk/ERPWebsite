@@ -1,3 +1,4 @@
+import { requireAuth } from "@/lib/auth/guard"
 import { NextRequest, NextResponse } from "next/server"
 
 import { createServiceClient } from "@/db/supabase"
@@ -9,6 +10,8 @@ type RouteContext = {
 }
 
 export async function GET(_request: NextRequest, context: RouteContext) {
+  const authCheck = await requireAuth({ moduleName: "bills" })
+  if (!authCheck.ok) return authCheck.response
   try {
     const { id } = await context.params
     const supabase = createServiceClient()
@@ -35,6 +38,8 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 }
 
 export async function PATCH(request: NextRequest, context: RouteContext) {
+  const authCheck = await requireAuth({ moduleName: "bills" })
+  if (!authCheck.ok) return authCheck.response
   try {
     const { id } = await context.params
     const body = await request.json()
@@ -169,6 +174,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 }
 
 export async function DELETE(_request: NextRequest, context: RouteContext) {
+  const authCheck = await requireAuth({ moduleName: "bills" })
+  if (!authCheck.ok) return authCheck.response
   try {
     const { id } = await context.params
     const supabase = createServiceClient()

@@ -1,8 +1,17 @@
 import { createServiceClient } from "@/db/supabase"
+import { checkRateLimit } from "@/lib/auth/guard"
 import { signupSchema } from "@/lib/auth-schema"
 import { createAdminSupabase } from "@/lib/supabase/context"
 
 export async function POST(request: Request) {
+  const ip = request.headers.get("x-forwarded-for") || "unknown"
+  if (!checkRateLimit(`signup:${ip}`, 5, 60_000)) {
+    return Response.json(
+      { message: "Too many registration attempts. Please try again later." },
+      { status: 429 }
+    )
+  }
+
   const body = await request.json()
   const result = signupSchema.safeParse(body)
 

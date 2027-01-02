@@ -1,3 +1,4 @@
+import { requireAuth } from "@/lib/auth/guard"
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 
@@ -9,6 +10,8 @@ const configUpsertSchema = z.object({
 })
 
 export async function GET(request: NextRequest) {
+  const authCheck = await requireAuth({ requireAdmin: true, moduleName: "configs" })
+  if (!authCheck.ok) return authCheck.response
   try {
     const supabase = createServiceClient()
     const screenName = request.nextUrl.searchParams.get("screen_name")?.trim()
@@ -43,6 +46,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
+  const authCheck = await requireAuth({ requireAdmin: true, moduleName: "configs" })
+  if (!authCheck.ok) return authCheck.response
   try {
     const body = await request.json()
     const parsed = configUpsertSchema.safeParse(body)
