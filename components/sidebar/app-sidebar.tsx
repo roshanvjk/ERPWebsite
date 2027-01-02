@@ -67,30 +67,7 @@ export function AppSidebar() {
         collapsed ? "w-[96px]" : "w-[320px]"
       )}
     >
-      <div className="flex h-full flex-col rounded-[28px] border border-white/10 bg-[#111827] px-3 py-4 shadow-[0_8px_30px_rgba(0,0,0,0.35)]">
-        <div
-          className={cn(
-            "flex items-center gap-3",
-            collapsed ? "justify-center" : ""
-          )}
-        >
-          <Image
-            src="/avatar.svg"
-            alt={user?.name || "Sago ERP"}
-            width={52}
-            height={52}
-            className="rounded-2xl"
-            priority
-          />
-          {!collapsed ? (
-            <p className="text-[15px] font-semibold text-zinc-50">
-              {user?.name || "Sago ERP"}
-            </p>
-          ) : null}
-        </div>
-
-        <Separator className="my-4 bg-white/10" />
-
+      <div className="flex h-full flex-col rounded-2xl border border-white/10 bg-[#172B4D] px-3 py-4 shadow-lg">
         <nav className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto [scrollbar-width:none]">
           {sidebarNavGroups.map((group, groupIndex) => (
             <div key={group.title} className="flex flex-col gap-0.5">
@@ -111,17 +88,17 @@ export function AppSidebar() {
                     key={item.href}
                     href={item.href}
                     className={cn(
-                      "group relative flex items-center gap-3 rounded-2xl px-3 py-2 text-[14px] text-zinc-400 transition-colors",
+                      "group relative flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] text-slate-300 transition-colors",
                       collapsed && "justify-center px-0 py-2.5",
                       isActive
-                        ? "bg-white/10 font-medium text-[#4ade80] ring-1 ring-white/10"
-                        : "hover:bg-white/5 hover:text-zinc-100"
+                        ? "bg-[#16A085] font-medium text-white shadow-xs"
+                        : "hover:bg-white/10 hover:text-white"
                     )}
                   >
                     <Icon
                       className={cn(
                         "size-[18px] shrink-0",
-                        isActive ? "text-[#4ade80]" : "text-zinc-500"
+                        isActive ? "text-white" : "text-slate-400 group-hover:text-white"
                       )}
                     />
                     {!collapsed ? (
@@ -153,11 +130,11 @@ export function AppSidebar() {
             disabled={loggingOut}
             aria-label="Log out"
             className={cn(
-              "group relative flex items-center gap-3 rounded-2xl px-3 py-2 text-[14px] text-zinc-400 transition-colors hover:bg-white/5 hover:text-zinc-100 disabled:opacity-50",
+              "group relative flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] text-slate-300 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50",
               collapsed && "justify-center px-0 py-2.5"
             )}
           >
-            <LogOut className="size-[18px] shrink-0 text-zinc-500" />
+            <LogOut className="size-[18px] shrink-0 text-slate-400 group-hover:text-white" />
             {!collapsed ? (
               <span className="flex-1 text-left">
                 {loggingOut ? "Logging out..." : "Log out"}
@@ -176,7 +153,7 @@ export function AppSidebar() {
               size="icon"
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               onClick={() => setCollapsed((value) => !value)}
-              className="size-9 rounded-full bg-[#0b1220] text-zinc-300 shadow-sm ring-1 ring-white/10 hover:bg-white/10"
+              className="size-9 rounded-full bg-white/10 text-white shadow-sm ring-1 ring-white/15 hover:bg-[#16A085]"
             >
               {collapsed ? (
                 <ChevronRight className="size-4" />

@@ -2,7 +2,23 @@
 
 import * as React from "react"
 import { format } from "date-fns"
-import { Download, Loader2, Printer } from "lucide-react"
+import {
+  Banknote,
+  Boxes,
+  ChartColumn,
+  Download,
+  Flame,
+  Loader2,
+  PackageCheck,
+  Printer,
+  Receipt,
+  Scale,
+  TrendingUp,
+  Truck,
+  UserCheck,
+  Users,
+  Wallet,
+} from "lucide-react"
 import {
   Bar,
   BarChart,
@@ -13,9 +29,11 @@ import {
   YAxis,
 } from "recharts"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+import { ComboboxSelect } from "@/components/ui/combobox-select"
+import { DatePicker } from "@/components/ui/date-picker"
 import {
   Table,
   TableBody,
@@ -27,21 +45,22 @@ import {
 import { EXPENSE_CATEGORIES } from "@/lib/expenses/schema"
 import type { Party } from "@/lib/parties/schema"
 
-type ReportTab =
-  | "purchases"
-  | "bills"
-  | "roasting"
-  | "packaging"
-  | "thippi"
-  | "dispatches"
-  | "parties"
-  | "payments"
-  | "expenses"
-  | "salaries"
-  | "pnl"
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ReportsPayload = Record<string, any>
+
+const SECTION_LINKS = [
+  { id: "purchases", label: "1. Purchases" },
+  { id: "billing", label: "2. Billing" },
+  { id: "roasting", label: "3. Roasting" },
+  { id: "packaging", label: "4. Packaging" },
+  { id: "thippi", label: "5. Thippi" },
+  { id: "dispatches", label: "6. Dispatches" },
+  { id: "parties", label: "7. Parties" },
+  { id: "payments", label: "8. Payments" },
+  { id: "expenses", label: "9. Expenses" },
+  { id: "salaries", label: "10. Salaries" },
+  { id: "pnl", label: "11. P&L" },
+]
 
 export default function ReportsPage() {
   const [data, setData] = React.useState<ReportsPayload | null>(null)
@@ -49,10 +68,6 @@ export default function ReportsPage() {
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
 
-  const [tab, setTab] = React.useState<ReportTab>("purchases")
-  const [purchasePeriod, setPurchasePeriod] = React.useState<"daily" | "weekly" | "monthly">(
-    "daily"
-  )
   const [fromDate, setFromDate] = React.useState("")
   const [toDate, setToDate] = React.useState("")
   const [category, setCategory] = React.useState("")
@@ -75,34 +90,38 @@ export default function ReportsPage() {
     }
   }, [])
 
-  const fetchReports = React.useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const params = new URLSearchParams()
-      if (fromDate) params.set("from", fromDate)
-      if (toDate) params.set("to", toDate)
-      if (category) params.set("category", category)
-      if (partyId) params.set("party_id", partyId)
+  const fetchReports = React.useCallback(
+    async (f = fromDate, t = toDate, c = category, p = partyId) => {
+      setLoading(true)
+      setError(null)
+      try {
+        const params = new URLSearchParams()
+        if (f) params.set("from", f)
+        if (t) params.set("to", t)
+        if (c) params.set("category", c)
+        if (p) params.set("party_id", p)
 
-      const url = `/api/reports${params.toString() ? `?${params.toString()}` : ""}`
-      const res = await fetch(url, { cache: "no-store" })
-      const json = await res.json()
-      if (!res.ok) {
-        setError(json.error || "Failed to load reports")
-      } else {
-        setData(json)
+        const url = `/api/reports${params.toString() ? `?${params.toString()}` : ""}`
+        const res = await fetch(url, { cache: "no-store" })
+        const json = await res.json()
+        if (!res.ok) {
+          setError(json.error || "Failed to load reports")
+        } else {
+          setData(json)
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load reports")
+      } finally {
+        setLoading(false)
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load reports")
-    } finally {
-      setLoading(false)
-    }
-  }, [fromDate, toDate, category, partyId])
+    },
+    [fromDate, toDate, category, partyId]
+  )
 
   React.useEffect(() => {
     void fetchReports()
-  }, [fetchReports])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   function handleExportCsv() {
     if (!data) return
@@ -127,6 +146,12 @@ export default function ReportsPage() {
     URL.revokeObjectURL(url)
   }
 
+  const fmtCurrency = (val?: number) =>
+    `₹ ${(val ?? 0).toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`
+
   const chartData = data?.summary
     ? [
         { name: "Purchases", amount: data.summary.totalPurchases },
@@ -137,101 +162,112 @@ export default function ReportsPage() {
       ]
     : []
 
-  const purchaseRows =
-    purchasePeriod === "daily"
-      ? data?.dailyPurchases ?? []
-      : purchasePeriod === "weekly"
-        ? data?.weeklyPurchases ?? []
-        : data?.monthlyPurchases ?? []
-
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-6 pb-12">
+      <style jsx global>{`
+        @media print {
+          @page {
+            size: A4 portrait;
+            margin: 10mm;
+          }
+          thead {
+            display: table-header-group;
+          }
+        }
+      `}</style>
+
+      {/* 1. Page Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Reports &amp; Analytics</h1>
-          <p className="text-sm text-muted-foreground">
-            Live operational and financial reports from your ERP database.
+          <h1 className="text-2xl font-bold tracking-tight text-[#172B4D]">
+            Reports &amp; Analytics
+          </h1>
+          <p className="text-sm text-[#64748B]">
+            Unified single-page operational and financial analytics from live Supabase records.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" onClick={handleExportCsv} disabled={!data}>
             <Download className="mr-2 h-4 w-4" />
-            Export Excel (CSV)
+            Export Excel
           </Button>
-          <Button type="button" variant="outline" onClick={() => window.print()}>
+          <Button type="button" onClick={() => window.print()}>
             <Printer className="mr-2 h-4 w-4" />
             Print / PDF
           </Button>
         </div>
       </div>
 
+      {/* 2. Global Filters */}
       <Card className="print:hidden">
-        <CardContent className="flex flex-wrap items-center gap-3 pt-6">
-          <Input
-            type="date"
+        <CardContent className="grid gap-3 pt-6 sm:grid-cols-2 lg:grid-cols-6">
+          <DatePicker
             value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
+            onChange={setFromDate}
+            placeholder="From Date"
             aria-label="From date"
-            className="w-40"
           />
-          <span className="text-xs text-muted-foreground">to</span>
-          <Input
-            type="date"
+          <DatePicker
             value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
+            onChange={setToDate}
+            placeholder="To Date"
             aria-label="To date"
-            className="w-40"
           />
-
-          <select
+          <ComboboxSelect
             value={partyId}
-            onChange={(e) => setPartyId(e.target.value)}
+            onValueChange={setPartyId}
+            placeholder="All Parties"
             aria-label="Filter by party"
-            className="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
-          >
-            <option value="" className="bg-background">
-              All Parties
-            </option>
-            {parties.map((p) => (
-              <option key={p.id} value={p.id} className="bg-background">
-                {p.party_name}
-              </option>
-            ))}
-          </select>
-
-          <select
+            options={[
+              { value: "", label: "All Parties" },
+              ...parties.map((p) => ({ value: p.id, label: p.party_name })),
+            ]}
+          />
+          <ComboboxSelect
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
+            onValueChange={setCategory}
+            placeholder="All Categories"
             aria-label="Filter by expense category"
-            className="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
+            options={[
+              { value: "", label: "All Categories" },
+              ...EXPENSE_CATEGORIES.map((c) => ({ value: c, label: c })),
+            ]}
+          />
+          <Button
+            type="button"
+            onClick={() => void fetchReports(fromDate, toDate, category, partyId)}
+            disabled={loading}
           >
-            <option value="" className="bg-background">
-              All Expense Categories
-            </option>
-            {EXPENSE_CATEGORIES.map((c) => (
-              <option key={c} value={c} className="bg-background">
-                {c}
-              </option>
-            ))}
-          </select>
-
-          {(fromDate || toDate || partyId || category) && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setFromDate("")
-                setToDate("")
-                setPartyId("")
-                setCategory("")
-              }}
-            >
-              Clear
-            </Button>
-          )}
+            Apply Filters
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setFromDate("")
+              setToDate("")
+              setPartyId("")
+              setCategory("")
+              void fetchReports("", "", "", "")
+            }}
+          >
+            Clear Filters
+          </Button>
         </CardContent>
       </Card>
+
+      {/* Sticky Section Navigation */}
+      <div className="sticky top-0 z-20 flex flex-wrap gap-1.5 rounded-lg border bg-white/95 p-2 shadow-xs backdrop-blur print:hidden">
+        {SECTION_LINKS.map((sec) => (
+          <a
+            key={sec.id}
+            href={`#${sec.id}`}
+            className="rounded-md px-2.5 py-1 text-xs font-medium text-[#172B4D] transition-colors hover:bg-[#16A085] hover:text-white"
+          >
+            {sec.label}
+          </a>
+        ))}
+      </div>
 
       {error && (
         <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -240,100 +276,165 @@ export default function ReportsPage() {
       )}
 
       {loading ? (
-        <div className="flex h-48 items-center justify-center text-sm text-muted-foreground">
+        <div className="flex h-64 items-center justify-center text-sm text-[#64748B]">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          Loading reports...
+          Loading all 11 reports...
         </div>
       ) : (
-        <>
-          <Card>
+        <div className="space-y-8">
+          {/* 3. Financial Summary KPI Cards */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Total Purchases</CardDescription>
+                <CardTitle className="text-2xl tabular-nums text-[#172B4D]">
+                  {fmtCurrency(data?.summary?.totalPurchases)}
+                </CardTitle>
+              </CardHeader>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Payments Received</CardDescription>
+                <CardTitle className="text-2xl tabular-nums text-[#16A085]">
+                  {fmtCurrency(data?.summary?.totalPaymentsReceived)}
+                </CardTitle>
+              </CardHeader>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Payments Paid</CardDescription>
+                <CardTitle className="text-2xl tabular-nums text-[#172B4D]">
+                  {fmtCurrency(data?.summary?.totalPaymentsPaid)}
+                </CardTitle>
+              </CardHeader>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Total Expenses</CardDescription>
+                <CardTitle className="text-2xl tabular-nums text-[#172B4D]">
+                  {fmtCurrency(data?.summary?.totalExpenses)}
+                </CardTitle>
+              </CardHeader>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Salaries Paid</CardDescription>
+                <CardTitle className="text-2xl tabular-nums text-[#172B4D]">
+                  {fmtCurrency(data?.summary?.totalSalariesPaid)}
+                </CardTitle>
+              </CardHeader>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Net Profit / Loss</CardDescription>
+                <CardTitle
+                  className={`text-2xl tabular-nums ${
+                    (data?.summary?.netProfitLoss ?? 0) >= 0
+                      ? "text-[#16A34A]"
+                      : "text-[#DC2626]"
+                  }`}
+                >
+                  {fmtCurrency(data?.summary?.netProfitLoss)}
+                </CardTitle>
+              </CardHeader>
+            </Card>
+          </div>
+
+          {/* 4. Financial Overview Chart */}
+          <Card className="break-inside-avoid">
             <CardHeader>
-              <CardTitle>Financial Overview Chart</CardTitle>
-              <CardDescription>Purchases, Payments, Expenses, and Salaries</CardDescription>
+              <div className="flex items-center gap-2">
+                <ChartColumn className="h-5 w-5 text-[#16A085]" />
+                <CardTitle>Financial Overview</CardTitle>
+              </div>
+              <CardDescription>
+                Comparison of Purchases, Payments Received, Payments Paid, Expenses, and Salaries.
+              </CardDescription>
             </CardHeader>
             <CardContent className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                  <XAxis dataKey="name" fontSize={12} />
-                  <YAxis fontSize={12} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <XAxis dataKey="name" fontSize={12} stroke="#64748B" />
+                  <YAxis fontSize={12} stroke="#64748B" />
                   <Tooltip />
-                  <Bar dataKey="amount" fill="currentColor" className="fill-primary" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="amount" fill="#16A085" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
 
-          <div className="flex flex-wrap gap-1.5 print:hidden">
-            {(
-              [
-                { id: "purchases", label: "Purchase Reports" },
-                { id: "bills", label: "Billing Reports" },
-                { id: "roasting", label: "Roasting & Drying" },
-                { id: "packaging", label: "Packaging Reports" },
-                { id: "thippi", label: "Thippi Dispatch" },
-                { id: "dispatches", label: "Product Dispatch" },
-                { id: "parties", label: "Party Transactions" },
-                { id: "payments", label: "Payment Reports" },
-                { id: "expenses", label: "Expense Reports" },
-                { id: "salaries", label: "Salary Reports" },
-                { id: "pnl", label: "Profit & Loss" },
-              ] as const
-            ).map((item) => (
-              <Button
-                key={item.id}
-                type="button"
-                size="sm"
-                variant={tab === item.id ? "default" : "outline"}
-                onClick={() => setTab(item.id)}
-              >
-                {item.label}
-              </Button>
-            ))}
-          </div>
-
-          <Card>
-            <CardContent className="pt-6">
-              {tab === "purchases" && (
-                <div className="space-y-4">
-                  <div className="flex gap-2">
-                    {(["daily", "weekly", "monthly"] as const).map((p) => (
-                      <Button
-                        key={p}
-                        type="button"
-                        size="sm"
-                        variant={purchasePeriod === p ? "default" : "outline"}
-                        onClick={() => setPurchasePeriod(p)}
-                        className="capitalize"
-                      >
-                        {p}
-                      </Button>
-                    ))}
-                  </div>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Period</TableHead>
-                        <TableHead className="text-right">Bills</TableHead>
-                        <TableHead className="text-right">Total Amount</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {purchaseRows.map((r: { period: string; count: number; amount: number }) => (
-                        <TableRow key={r.period}>
-                          <TableCell className="font-medium">{r.period}</TableCell>
-                          <TableCell className="text-right tabular-nums">{r.count}</TableCell>
-                          <TableCell className="text-right font-semibold tabular-nums">
-                            {r.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+          {/* Report 1: Purchase Reports (Daily, Weekly, Monthly) */}
+          <Card id="purchases" className="scroll-mt-16">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Scale className="h-5 w-5 text-[#16A085]" />
+                  <CardTitle>1. Purchase Reports (Daily, Weekly &amp; Monthly)</CardTitle>
                 </div>
-              )}
+                <CardDescription>
+                  Raw material purchase summaries grouped by day, week, and month.
+                </CardDescription>
+              </div>
+              <Badge variant="secondary">{fmtCurrency(data?.summary?.totalPurchases)}</Badge>
+            </CardHeader>
+            <CardContent className="grid gap-6 lg:grid-cols-3">
+              {[
+                { title: "Daily Purchases", rows: data?.dailyPurchases ?? [] },
+                { title: "Weekly Purchases", rows: data?.weeklyPurchases ?? [] },
+                { title: "Monthly Purchases", rows: data?.monthlyPurchases ?? [] },
+              ].map((group) => (
+                <div key={group.title} className="space-y-2">
+                  <h3 className="text-sm font-semibold text-[#172B4D]">{group.title}</h3>
+                  <div className="rounded-md border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Period</TableHead>
+                          <TableHead className="text-right">Bills</TableHead>
+                          <TableHead className="text-right">Amount</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {group.rows.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={3} className="text-center text-xs text-[#64748B]">
+                              No records
+                            </TableCell>
+                          </TableRow>
+                        ) : (
+                          group.rows.map((r: { period: string; count: number; amount: number }) => (
+                            <TableRow key={r.period}>
+                              <TableCell className="text-xs font-medium">{r.period}</TableCell>
+                              <TableCell className="text-right text-xs tabular-nums">{r.count}</TableCell>
+                              <TableCell className="text-right text-xs font-semibold tabular-nums">
+                                {fmtCurrency(r.amount)}
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
 
-              {tab === "bills" && (
+          {/* Report 2: Billing Reports */}
+          <Card id="billing" className="scroll-mt-16">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Receipt className="h-5 w-5 text-[#16A085]" />
+                  <CardTitle>2. Billing Reports</CardTitle>
+                </div>
+                <CardDescription>Complete list of generated purchase bills.</CardDescription>
+              </div>
+              <Badge variant="secondary">{(data?.bills ?? []).length} bills</Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="rounded-md border">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -354,15 +455,30 @@ export default function ReportsPage() {
                         <TableCell>{b.material}</TableCell>
                         <TableCell className="text-right tabular-nums">{b.gross_weight}</TableCell>
                         <TableCell className="text-right font-semibold tabular-nums">
-                          {Number(b.total_amount).toFixed(2)}
+                          {fmtCurrency(Number(b.total_amount))}
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              )}
+              </div>
+            </CardContent>
+          </Card>
 
-              {tab === "roasting" && (
+          {/* Report 3: Roasting & Drying */}
+          <Card id="roasting" className="scroll-mt-16">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Flame className="h-5 w-5 text-[#16A085]" />
+                  <CardTitle>3. Roasting &amp; Drying Quantity Reports</CardTitle>
+                </div>
+                <CardDescription>Daily processed bags (45 kg per bag).</CardDescription>
+              </div>
+              <Badge variant="secondary">{data?.summary?.totalRoastingBags ?? 0} bags</Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="rounded-md border">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -383,32 +499,55 @@ export default function ReportsPage() {
                     ))}
                   </TableBody>
                 </Table>
-              )}
+              </div>
+            </CardContent>
+          </Card>
 
-              {tab === "packaging" && (
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <div className="rounded-md border p-4">
-                    <p className="text-xs text-muted-foreground">Purchase Bags (75 kg)</p>
-                    <p className="text-2xl font-bold tabular-nums">
-                      {data?.summary?.totalPurchaseBags ?? 0}
-                    </p>
-                  </div>
-                  <div className="rounded-md border p-4">
-                    <p className="text-xs text-muted-foreground">Roasting &amp; Drying Bags (45 kg)</p>
-                    <p className="text-2xl font-bold tabular-nums">
-                      {data?.summary?.totalRoastingBags ?? 0}
-                    </p>
-                  </div>
-                  <div className="rounded-md border p-4">
-                    <p className="text-xs text-muted-foreground">Dispatched Product Bags</p>
-                    <p className="text-2xl font-bold tabular-nums">
-                      {data?.summary?.totalDispatchBags ?? 0}
-                    </p>
-                  </div>
+          {/* Report 4: Packaging Reports */}
+          <Card id="packaging" className="scroll-mt-16">
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <Boxes className="h-5 w-5 text-[#16A085]" />
+                <CardTitle>4. Packaging Reports</CardTitle>
+              </div>
+              <CardDescription>Bag counts across purchase, roasting/drying, and dispatch.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4 sm:grid-cols-3">
+              <div className="rounded-md border p-4">
+                <p className="text-xs text-[#64748B]">Purchase Bags (75 kg)</p>
+                <p className="text-2xl font-bold tabular-nums text-[#172B4D]">
+                  {data?.summary?.totalPurchaseBags ?? 0}
+                </p>
+              </div>
+              <div className="rounded-md border p-4">
+                <p className="text-xs text-[#64748B]">Roasting &amp; Drying Bags (45 kg)</p>
+                <p className="text-2xl font-bold tabular-nums text-[#172B4D]">
+                  {data?.summary?.totalRoastingBags ?? 0}
+                </p>
+              </div>
+              <div className="rounded-md border p-4">
+                <p className="text-xs text-[#64748B]">Dispatched Product Bags</p>
+                <p className="text-2xl font-bold tabular-nums text-[#16A085]">
+                  {data?.summary?.totalDispatchBags ?? 0}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Report 5: Thippi Dispatch */}
+          <Card id="thippi" className="scroll-mt-16">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Truck className="h-5 w-5 text-[#16A085]" />
+                  <CardTitle>5. Thippi Dispatch Reports</CardTitle>
                 </div>
-              )}
-
-              {tab === "thippi" && (
+                <CardDescription>Thippi dispatches by date, Andar, and lorry.</CardDescription>
+              </div>
+              <Badge variant="secondary">{(data?.thippi ?? []).length} dispatches</Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="rounded-md border">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -427,9 +566,24 @@ export default function ReportsPage() {
                     ))}
                   </TableBody>
                 </Table>
-              )}
+              </div>
+            </CardContent>
+          </Card>
 
-              {tab === "dispatches" && (
+          {/* Report 6: Finished Product Dispatch */}
+          <Card id="dispatches" className="scroll-mt-16">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <PackageCheck className="h-5 w-5 text-[#16A085]" />
+                  <CardTitle>6. Finished Product Dispatch Reports</CardTitle>
+                </div>
+                <CardDescription>Finished product dispatches to customers/parties.</CardDescription>
+              </div>
+              <Badge variant="secondary">{data?.summary?.totalDispatchesQty ?? 0} kg</Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="rounded-md border">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -456,9 +610,24 @@ export default function ReportsPage() {
                     ))}
                   </TableBody>
                 </Table>
-              )}
+              </div>
+            </CardContent>
+          </Card>
 
-              {tab === "parties" && (
+          {/* Report 7: Party-wise Transaction Reports */}
+          <Card id="parties" className="scroll-mt-16">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Users className="h-5 w-5 text-[#16A085]" />
+                  <CardTitle>7. Party-wise Transaction Reports</CardTitle>
+                </div>
+                <CardDescription>Billed, paid, received, dispatched quantity, and outstanding balance.</CardDescription>
+              </div>
+              <Badge variant="secondary">{(data?.partyTransactions ?? []).length} parties</Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="rounded-md border">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -474,20 +643,35 @@ export default function ReportsPage() {
                     {(data?.partyTransactions ?? []).map((p: ReportsPayload) => (
                       <TableRow key={p.partyId}>
                         <TableCell className="font-medium">{p.partyName}</TableCell>
-                        <TableCell className="text-right tabular-nums">{p.billed.toFixed(2)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{p.paid.toFixed(2)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{p.received.toFixed(2)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{fmtCurrency(p.billed)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{fmtCurrency(p.paid)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{fmtCurrency(p.received)}</TableCell>
                         <TableCell className="text-right tabular-nums">{p.dispatchedQty}</TableCell>
                         <TableCell className="text-right font-semibold tabular-nums">
-                          {p.outstanding.toFixed(2)}
+                          {fmtCurrency(p.outstanding)}
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              )}
+              </div>
+            </CardContent>
+          </Card>
 
-              {tab === "payments" && (
+          {/* Report 8: Payment Reports */}
+          <Card id="payments" className="scroll-mt-16">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Wallet className="h-5 w-5 text-[#16A085]" />
+                  <CardTitle>8. Payment Reports</CardTitle>
+                </div>
+                <CardDescription>All received and paid transactions.</CardDescription>
+              </div>
+              <Badge variant="secondary">{(data?.payments ?? []).length} payments</Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="rounded-md border">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -508,15 +692,30 @@ export default function ReportsPage() {
                         <TableCell>{p.payment_type}</TableCell>
                         <TableCell>{p.payment_method}</TableCell>
                         <TableCell className="text-right font-semibold tabular-nums">
-                          {Number(p.amount).toFixed(2)}
+                          {fmtCurrency(Number(p.amount))}
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              )}
+              </div>
+            </CardContent>
+          </Card>
 
-              {tab === "expenses" && (
+          {/* Report 9: Expense Reports */}
+          <Card id="expenses" className="scroll-mt-16">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Banknote className="h-5 w-5 text-[#16A085]" />
+                  <CardTitle>9. Expense Reports</CardTitle>
+                </div>
+                <CardDescription>Factory and operational expenses.</CardDescription>
+              </div>
+              <Badge variant="secondary">{fmtCurrency(data?.summary?.totalExpenses)}</Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="rounded-md border">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -535,15 +734,30 @@ export default function ReportsPage() {
                         <TableCell>{e.category}</TableCell>
                         <TableCell>{e.paid_to}</TableCell>
                         <TableCell className="text-right font-semibold tabular-nums">
-                          {Number(e.amount).toFixed(2)}
+                          {fmtCurrency(Number(e.amount))}
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              )}
+              </div>
+            </CardContent>
+          </Card>
 
-              {tab === "salaries" && (
+          {/* Report 10: Employee Salary Reports */}
+          <Card id="salaries" className="scroll-mt-16">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <UserCheck className="h-5 w-5 text-[#16A085]" />
+                  <CardTitle>10. Employee Salary Reports</CardTitle>
+                </div>
+                <CardDescription>Employee salary and advance payment history.</CardDescription>
+              </div>
+              <Badge variant="secondary">{fmtCurrency(data?.summary?.totalSalariesPaid)}</Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="rounded-md border">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -564,57 +778,59 @@ export default function ReportsPage() {
                         <TableCell>{s.salary_period}</TableCell>
                         <TableCell>{s.payment_status}</TableCell>
                         <TableCell className="text-right font-semibold tabular-nums">
-                          {Number(s.net_salary).toFixed(2)}
+                          {fmtCurrency(Number(s.net_salary))}
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              )}
-
-              {tab === "pnl" && (
-                <div className="max-w-lg space-y-3 text-sm">
-                  <div className="flex justify-between">
-                    <span>Total Payments Received (Inflow)</span>
-                    <span className="font-medium tabular-nums text-emerald-500">
-                      + {(data?.summary?.totalPaymentsReceived ?? 0).toFixed(2)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-muted-foreground">
-                    <span>Total Raw Material Purchases (Billed)</span>
-                    <span className="tabular-nums">
-                      - {(data?.summary?.totalPurchases ?? 0).toFixed(2)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-muted-foreground">
-                    <span>Total Factory &amp; Operational Expenses</span>
-                    <span className="tabular-nums">
-                      - {(data?.summary?.totalExpenses ?? 0).toFixed(2)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-muted-foreground">
-                    <span>Total Employee Salaries Paid</span>
-                    <span className="tabular-nums">
-                      - {(data?.summary?.totalSalariesPaid ?? 0).toFixed(2)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between border-t pt-3 text-base font-bold">
-                    <span>Net Profit / Loss</span>
-                    <span
-                      className={`tabular-nums ${
-                        (data?.summary?.netProfitLoss ?? 0) >= 0
-                          ? "text-emerald-500"
-                          : "text-destructive"
-                      }`}
-                    >
-                      {(data?.summary?.netProfitLoss ?? 0).toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-              )}
+              </div>
             </CardContent>
           </Card>
-        </>
+
+          {/* Report 11: Profit & Loss Summary */}
+          <Card id="pnl" className="scroll-mt-16 break-inside-avoid">
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <TrendingUp className="h-5 w-5 text-[#16A085]" />
+                <CardTitle>11. Profit &amp; Loss Summary</CardTitle>
+              </div>
+              <CardDescription>Summary of inflows, outflows, and net profit/loss.</CardDescription>
+            </CardHeader>
+            <CardContent className="max-w-lg space-y-3 text-sm">
+              <div className="flex justify-between">
+                <span>Total Payments Received (Inflow)</span>
+                <span className="font-medium tabular-nums text-[#16A34A]">
+                  + {fmtCurrency(data?.summary?.totalPaymentsReceived)}
+                </span>
+              </div>
+              <div className="flex justify-between text-[#64748B]">
+                <span>Total Raw Material Purchases (Billed)</span>
+                <span className="tabular-nums">- {fmtCurrency(data?.summary?.totalPurchases)}</span>
+              </div>
+              <div className="flex justify-between text-[#64748B]">
+                <span>Total Factory &amp; Operational Expenses</span>
+                <span className="tabular-nums">- {fmtCurrency(data?.summary?.totalExpenses)}</span>
+              </div>
+              <div className="flex justify-between text-[#64748B]">
+                <span>Total Employee Salaries Paid</span>
+                <span className="tabular-nums">- {fmtCurrency(data?.summary?.totalSalariesPaid)}</span>
+              </div>
+              <div className="flex justify-between border-t pt-3 text-base font-bold">
+                <span>Net Profit / Loss</span>
+                <span
+                  className={`tabular-nums ${
+                    (data?.summary?.netProfitLoss ?? 0) >= 0
+                      ? "text-[#16A34A]"
+                      : "text-[#DC2626]"
+                  }`}
+                >
+                  {fmtCurrency(data?.summary?.netProfitLoss)}
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   )
