@@ -19,7 +19,7 @@ export function AppSidebar() {
   const router = useRouter()
   const user = useAuthStore((state) => state.user)
   const signOut = useAuthStore((state) => state.signOut)
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(true)
   const [loggingOut, setLoggingOut] = useState(false)
 
   async function handleLogout() {
